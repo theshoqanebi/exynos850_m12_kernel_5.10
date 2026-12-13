@@ -261,8 +261,11 @@ source "drivers/muic/sm/sm5714/Kconfig"
 
 
 
+source "drivers/battery/fuelgauge/sm5714_fuelgauge/Kconfig"
 
+source "drivers/battery/charger/sm5714_charger/Kconfig"
 
+source "drivers/battery/common/Kconfig"
 
 source "drivers/sti/abc/Kconfig"
 
