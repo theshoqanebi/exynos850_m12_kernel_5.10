@@ -1180,7 +1180,7 @@ static int tz_iwsock_kthread(void *data)
 	(void)data;
 
 	while (!kthread_should_stop()) {
-		wait_event_uninterruptible_freezable_nested(tz_iwsock_wq,
+		wait_event_idle_freezable_nested(tz_iwsock_wq,
 				tz_event_get_num_pending((struct iwd_events_buf *)&sock_events->swd_events) > 0 ||
 				kthread_should_stop());
 
