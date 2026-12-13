@@ -235,4 +235,40 @@ source "drivers/interconnect/Kconfig"
 source "drivers/counter/Kconfig"
 
 source "drivers/most/Kconfig"
+menu "Samsung Galaxy device drivers"
+
+source "drivers/samsung/Kconfig"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+source "drivers/samsung/pm/sec_thermistor/Kconfig"
+
+source "drivers/samsung/debug/Kconfig"
+
+
+
+
+endmenu
+
 endmenu

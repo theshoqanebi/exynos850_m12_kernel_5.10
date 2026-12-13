@@ -189,3 +189,8 @@ obj-$(CONFIG_GNSS)		+= gnss/
 obj-$(CONFIG_INTERCONNECT)	+= interconnect/
 obj-$(CONFIG_COUNTER)		+= counter/
 obj-$(CONFIG_MOST)		+= most/
+
+# Samsung Galaxy device drivers
+obj-$(CONFIG_DRV_SAMSUNG)	+= samsung/
+obj-y				+= samsung/pm/sec_thermistor/
+obj-y				+= samsung/debug/
