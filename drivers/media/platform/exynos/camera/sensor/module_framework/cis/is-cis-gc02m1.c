@@ -648,6 +648,21 @@ int sensor_gc02m1_cis_stream_on(struct v4l2_subdev *subdev)
 
 	/* Sensor stream on */
 	info("%s (single_mode : %d)\n", __func__, single_mode);
+	/*
+	 * The mode setfiles leave page 1 register 0x8c at 0x90. It has to be
+	 * 0x10 before stream on, otherwise the sensor never starts its frame
+	 * counter and no MIPI data reaches CSIS.
+	 */
+	ret = is_sensor_addr8_write8(client, 0xfe, 0x01);
+	if (ret < 0) {
+		err("i2c transfer fail addr(%x), val(%x), ret(%d)\n", 0xfe, 0x01, ret);
+		goto p_err;
+	}
+	ret = is_sensor_addr8_write8(client, 0x8c, 0x10);
+	if (ret < 0) {
+		err("i2c transfer fail addr(%x), val(%x), ret(%d)\n", 0x8c, 0x10, ret);
+		goto p_err;
+	}
 	ret = is_sensor_addr8_write8(client, 0xfe, 0x00);
 	if (ret < 0) {
 		err("i2c transfer fail addr(%x), val(%x), ret(%d)\n", 0xfe, 0x00, ret);
