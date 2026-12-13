@@ -1585,7 +1585,6 @@ config RTC_DRV_VT8500
 	  If you say Y here you will get access to the real time clock
 	  built into your VIA VT8500 SoC or its relatives.
 
-
 config RTC_DRV_SUN4V
 	bool "SUN4V Hypervisor RTC"
 	depends on SPARC64
@@ -1684,7 +1683,6 @@ config RTC_DRV_COH901331
 
 	  This driver can also be built as a module. If so, the module
 	  will be called "rtc-coh901331".
-
 
 config RTC_DRV_STMP
 	tristate "Freescale STMP3xxx/i.MX23/i.MX28 RTC"
@@ -1986,5 +1984,23 @@ config RTC_DRV_WILCO_EC
 
 	  This can also be built as a module. If so, the module will
 	  be named "rtc_wilco_ec".
+
+config RTC_DRV_S2MPU12
+	tristate "Samsung PMIC series RTC"
+	depends on MFD_S2MPU12
+	help
+	  If you say yes here you will get support for the
+	  RTC of Samsung PMIC series.
+	  This driver can also be built as a module. If so, the module
+	  will be called rtc-s2mpu12.
+
+config RTC_BOOT_ALARM
+	tristate "Samsung PMIC series RTC"
+	depends on RTC_DRV_S2MPU12
+	help
+	  If you say yes here you will get support for the function which
+	  allows the device to be turned on by RTC alarm.
+	  This driver can also be built as a module. If so, the module
+	  will be called rtc-s2mpu12.
 
 endif # RTC_CLASS
