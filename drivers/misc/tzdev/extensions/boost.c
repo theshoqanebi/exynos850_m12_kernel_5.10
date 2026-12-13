@@ -15,6 +15,8 @@
 #include <linux/fs.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
+#include <linux/cpufreq.h>
+#include <linux/cpumask.h>
 #include <linux/pm_qos.h>
 
 #include "tzdev_internal.h"
@@ -24,32 +26,13 @@
 #include "core/subsystem.h"
 #include "extensions/hotplug.h"
 
-#if defined(TZDEV_BOOST_CLUSTER_1)
-
-/* cluster 1 is a high performance cluster */
-#ifndef PM_QOS_CLUSTER1_FREQ_MAX_DEFAULT_VALUE
-#define TZ_BOOST_CPU_FREQ_MAX_DEFAULT_VALUE	INT_MAX
-#else
-#define TZ_BOOST_CPU_FREQ_MAX_DEFAULT_VALUE	PM_QOS_CLUSTER1_FREQ_MAX_DEFAULT_VALUE
-#endif
-
-#define TZ_BOOST_CPU_FREQ_MIN			PM_QOS_CLUSTER1_FREQ_MIN
-
-#elif defined(TZDEV_BOOST_CLUSTER_2)
-
-/* cluster 2 is a high performance cluster */
-#ifndef PM_QOS_CLUSTER2_FREQ_MAX_DEFAULT_VALUE
-#define TZ_BOOST_CPU_FREQ_MAX_DEFAULT_VALUE	INT_MAX
-#else
-#define TZ_BOOST_CPU_FREQ_MAX_DEFAULT_VALUE	PM_QOS_CLUSTER2_FREQ_MAX_DEFAULT_VALUE
-#endif
-
-#define TZ_BOOST_CPU_FREQ_MIN			PM_QOS_CLUSTER2_FREQ_MIN
-
-#endif /* TZDEV_BOOST_CLUSTER */
-
+/*
+ * The Exynos cpufreq driver takes limits only through the freq_qos constraints
+ * of the cpufreq policy, so boost by requesting the maximum frequency as the
+ * minimum of the policy that owns the high performance cluster.
+ */
 static int tz_boost_users = 0;
-static struct pm_qos_request tz_boost_qos;
+static struct freq_qos_request tz_boost_qos;
 static unsigned int cpu_boost_mask;
 static DEFINE_MUTEX(tz_boost_lock);
 
@@ -86,14 +69,36 @@ int tz_boost_init(void)
 
 tzdev_early_initcall(tz_boost_init);
 
+static void tz_boost_add_request(void)
+{
+	struct cpufreq_policy *policy;
+	unsigned int cpu;
+	int rc;
+
+	/* big_cpus_mask from the secure OS; else the last CPU (big cluster) */
+	cpu = cpu_boost_mask ? __ffs(cpu_boost_mask) : nr_cpu_ids - 1;
+
+	policy = cpufreq_cpu_get(cpu);
+	if (!policy) {
+		log_error(tzdev_boost, "No cpufreq policy for cpu%u\n", cpu);
+		return;
+	}
+
+	rc = freq_qos_add_request(&policy->constraints, &tz_boost_qos,
+				  FREQ_QOS_MIN, policy->cpuinfo.max_freq);
+	if (rc < 0)
+		log_error(tzdev_boost, "Failed to add boost request, error=%d\n", rc);
+
+	cpufreq_cpu_put(policy);
+}
+
 void tz_boost_enable(void)
 {
 	mutex_lock(&tz_boost_lock);
 
 	if (!tz_boost_users) {
 		tz_hotplug_update_nwd_cpu_mask(cpu_boost_mask);
-		pm_qos_add_request(&tz_boost_qos, TZ_BOOST_CPU_FREQ_MIN,
-				TZ_BOOST_CPU_FREQ_MAX_DEFAULT_VALUE);
+		tz_boost_add_request();
 	}
 
 	tz_boost_users++;
@@ -109,7 +114,8 @@ void tz_boost_disable(void)
 	BUG_ON(tz_boost_users < 0);
 
 	if (!tz_boost_users) {
-		pm_qos_remove_request(&tz_boost_qos);
+		if (freq_qos_request_active(&tz_boost_qos))
+			freq_qos_remove_request(&tz_boost_qos);
 		tz_hotplug_update_nwd_cpu_mask(0x0);
 	}
 
