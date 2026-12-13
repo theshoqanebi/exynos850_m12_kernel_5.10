@@ -2578,6 +2578,45 @@ int is_memory_attribute_rox(struct is_memory_attribute *attribute)
 
 #define INDEX_VRA_BIN	0
 #define INDEX_ISP_BIN	1
+
+/*
+ * Vendor images released for Linux 4.19 carry is_lib.bin and is_rta.bin linked
+ * for the library base below. Their only absolute addresses are 64-bit pointers
+ * into their own CDH/VRA/DDK/RTA image, which has the same layout relative to
+ * LIB_START, so relocating those words is sufficient. Binaries linked for
+ * LIB_START contain no pointer into the old window and are left unchanged.
+ */
+#define IS_LIB_START_4_19	0xffffff90f9fe0000UL
+#define IS_LIB_SPAN		(CDH_SIZE + VRA_LIB_SIZE + DDK_LIB_SIZE + RTA_LIB_SIZE)
+
+static void is_lib_rebase_4_19(ulong addr, size_t size, const char *name)
+{
+	u64 *start = (u64 *)addr;
+	u64 *end = (u64 *)(addr + (size & ~7UL));
+	ulong n_old = 0, n_new = 0;
+	u64 *q;
+
+	if (!IS_ALIGNED(addr, 8) || LIB_START == IS_LIB_START_4_19)
+		return;
+
+	for (q = start; q < end; q++) {
+		if (*q - IS_LIB_START_4_19 < IS_LIB_SPAN)
+			n_old++;
+		else if (*q - LIB_START < IS_LIB_SPAN)
+			n_new++;
+	}
+
+	if (!n_old || n_new)
+		return;
+
+	for (q = start; q < end; q++)
+		if (*q - IS_LIB_START_4_19 < IS_LIB_SPAN)
+			*q = *q - IS_LIB_START_4_19 + LIB_START;
+
+	info_lib("%s: rebased %lu pointers from the 4.19 library base\n",
+		 name, n_old);
+}
+
 int __nocfi is_load_ddk_bin(int loadType)
 {
 	int ret = 0;
@@ -2664,6 +2703,7 @@ int __nocfi is_load_ddk_bin(int loadType)
 			was_loaded_by(&bin) ? "built-in" : "user-provided");
 		if (bin.size <= bin_size) {
 			memcpy((void *)lib_addr, bin.data, bin.size);
+			is_lib_rebase_4_19(lib_addr, bin.size, bin_type);
 #if !defined(MODULE)
 			__flush_dcache_area(lib_addr, bin.size);
 #endif
@@ -2696,6 +2736,8 @@ int __nocfi is_load_ddk_bin(int loadType)
 			memcpy((void *)lib_addr + CAMERA_BINARY_VRA_DATA_OFFSET + CDH_SIZE,
 				bin.data + CAMERA_BINARY_VRA_DATA_OFFSET + CDH_SIZE,
 				CAMERA_BINARY_VRA_DATA_SIZE);
+			is_lib_rebase_4_19(lib_addr + CAMERA_BINARY_VRA_DATA_OFFSET + CDH_SIZE,
+				CAMERA_BINARY_VRA_DATA_SIZE, bin_type);
 #if !defined(MODULE)
 			__flush_dcache_area(lib_addr + CAMERA_BINARY_VRA_DATA_OFFSET + CDH_SIZE,
 								CAMERA_BINARY_VRA_DATA_SIZE);
@@ -2706,6 +2748,8 @@ int __nocfi is_load_ddk_bin(int loadType)
 			memcpy((void *)lib_addr + CAMERA_BINARY_DDK_DATA_OFFSET + CDH_SIZE,
 				bin.data + CAMERA_BINARY_DDK_DATA_OFFSET + CDH_SIZE,
 				(bin.size - CAMERA_BINARY_DDK_DATA_OFFSET - CDH_SIZE));
+			is_lib_rebase_4_19(lib_addr + CAMERA_BINARY_DDK_DATA_OFFSET + CDH_SIZE,
+				bin.size - CAMERA_BINARY_DDK_DATA_OFFSET - CDH_SIZE, bin_type);
 #if !defined(MODULE)
 			__flush_dcache_area(lib_addr + CAMERA_BINARY_DDK_DATA_OFFSET + CDH_SIZE,
 								bin.size - CAMERA_BINARY_DDK_DATA_OFFSET - CDH_SIZE);
@@ -2877,6 +2921,7 @@ int __nocfi is_load_rta_bin(int loadType)
 			was_loaded_by(&bin) ? "built-in" : "user-provided");
 		if (bin.size <= RTA_LIB_SIZE) {
 			memcpy((void *)lib_rta, bin.data, bin.size);
+			is_lib_rebase_4_19(lib_rta, bin.size, "RTA");
 #if !defined(MODULE)
 			__flush_dcache_area((unsigned long)lib_rta, bin.size);
 #endif
@@ -2901,6 +2946,8 @@ int __nocfi is_load_rta_bin(int loadType)
 			memcpy((void *)lib_rta + CAMERA_BINARY_RTA_DATA_OFFSET,
 				bin.data + CAMERA_BINARY_RTA_DATA_OFFSET,
 				bin.size - CAMERA_BINARY_RTA_DATA_OFFSET);
+			is_lib_rebase_4_19(lib_rta + CAMERA_BINARY_RTA_DATA_OFFSET,
+				bin.size - CAMERA_BINARY_RTA_DATA_OFFSET, "RTA");
 #if !defined(MODULE)
 			__flush_dcache_area(lib_rta + CAMERA_BINARY_RTA_DATA_OFFSET,
 								bin.size - CAMERA_BINARY_RTA_DATA_OFFSET);
