@@ -28,6 +28,12 @@
 #include <linux/of_irq.h>
 #include <linux/spinlock.h>
 #include <dt-bindings/input/gpio-keys.h>
+#if IS_ENABLED(CONFIG_DRV_SAMSUNG)
+#include <linux/sec_class.h>
+#endif
+#if IS_ENABLED(CONFIG_KEYBOARD_S2MPU12)
+#include <linux/mfd/samsung/s2mpu12-regulator.h>
+#endif
 
 struct gpio_button_data {
 	const struct gpio_keys_button *button;
@@ -48,6 +54,8 @@ struct gpio_button_data {
 	bool disabled;
 	bool key_pressed;
 	bool suspended;
+	bool key_state;		/* last reported state, for sec_key */
+	int key_press_count;	/* presses since last reset, for sec_key */
 };
 
 struct gpio_keys_drvdata {
@@ -371,8 +379,13 @@ static void gpio_keys_gpio_report_event(struct gpio_button_data *bdata)
 		if (state)
 			input_event(input, type, button->code, button->value);
 	} else {
+		bdata->key_state = state;
 		input_event(input, type, *bdata->code, state);
 	}
+
+	if (state)
+		bdata->key_press_count++;
+
 	input_sync(input);
 }
 
@@ -758,6 +771,184 @@ static const struct of_device_id gpio_keys_of_match[] = {
 };
 MODULE_DEVICE_TABLE(of, gpio_keys_of_match);
 
+#if IS_ENABLED(CONFIG_DRV_SAMSUNG)
+/*
+ * /sys/class/sec/sec_key: the vendor sysinput service configures it through
+ * key_pressed_count and wakeup_keys, diagnostics read the key states from it.
+ */
+static ssize_t sec_key_pressed_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct gpio_keys_drvdata *ddata = dev_get_drvdata(dev);
+	int i, keystate = 0;
+
+	for (i = 0; i < ddata->pdata->nbuttons; i++)
+		keystate |= ddata->data[i].key_state;
+
+	return sprintf(buf, "%s", keystate ? "PRESS" : "RELEASE");
+}
+
+static ssize_t sec_key_pressed_code_show(struct device *dev,
+					 struct device_attribute *attr, char *buf)
+{
+	struct gpio_keys_drvdata *ddata = dev_get_drvdata(dev);
+	int i, volume_up = 0, volume_down = 0, power = 0;
+
+	for (i = 0; i < ddata->pdata->nbuttons; i++) {
+		struct gpio_button_data *bdata = &ddata->data[i];
+
+		if (bdata->button->code == KEY_VOLUMEUP)
+			volume_up = bdata->key_state;
+		else if (bdata->button->code == KEY_VOLUMEDOWN)
+			volume_down = bdata->key_state;
+		else if (bdata->button->code == KEY_POWER)
+			power = bdata->key_state;
+	}
+
+	return sprintf(buf, "%d %d %d", volume_up, volume_down, power);
+}
+
+/*
+ * Button descriptions are const, so the requested key list is only parsed and
+ * logged. Userspace writes "116,172" (power and home), neither of which is a
+ * GPIO key on the supported boards; wakeup sources come from the device tree.
+ */
+static ssize_t sec_key_wakeup_keys_store(struct device *dev,
+					 struct device_attribute *attr,
+					 const char *buf, size_t count)
+{
+	int n_events = get_n_events_by_type(EV_KEY);
+	unsigned long *bits;
+	int error;
+
+	bits = bitmap_zalloc(n_events, GFP_KERNEL);
+	if (!bits)
+		return -ENOMEM;
+
+	error = bitmap_parselist(buf, bits, n_events);
+	if (!error)
+		dev_info(dev, "wakeup_keys: %*pbl (GPIO key wakeup stays as in DT)\n",
+			 n_events, bits);
+
+	bitmap_free(bits);
+	return error ? error : count;
+}
+
+static ssize_t sec_key_keycode_pressed_show(struct device *dev,
+					    struct device_attribute *attr,
+					    char *buf)
+{
+	struct gpio_keys_drvdata *ddata = dev_get_drvdata(dev);
+	ssize_t len = 0;
+	int i;
+
+	for (i = 0; i < ddata->pdata->nbuttons; i++)
+		len += scnprintf(buf + len, PAGE_SIZE - len, "%s%d:%d",
+				 i ? "," : "", ddata->data[i].button->code,
+				 ddata->data[i].key_state);
+#if IS_ENABLED(CONFIG_KEYBOARD_S2MPU12)
+	len += scnprintf(buf + len, PAGE_SIZE - len, ",%d:%d", KEY_POWER,
+			 exynos_power_key_pressed_chk());
+#endif
+	len += scnprintf(buf + len, PAGE_SIZE - len, "\n");
+
+	return len;
+}
+
+static ssize_t sec_key_key_pressed_count_show(struct device *dev,
+					      struct device_attribute *attr,
+					      char *buf)
+{
+	struct gpio_keys_drvdata *ddata = dev_get_drvdata(dev);
+	ssize_t len = 0;
+	int i;
+
+	for (i = 0; i < ddata->pdata->nbuttons; i++) {
+		struct gpio_button_data *bdata = &ddata->data[i];
+		const char *name;
+
+		switch (bdata->button->code) {
+		case KEY_VOLUMEUP:
+			name = "KVUP";
+			break;
+		case KEY_WINK:
+			name = "KBIX";
+			break;
+		case KEY_HOMEPAGE:
+			name = "KHOM";
+			break;
+		case KEY_VOLUMEDOWN:
+			name = "KVDN";
+			break;
+		case KEY_POWER:
+			name = "KPWR";
+			break;
+		default:
+			continue;
+		}
+		len += scnprintf(buf + len, PAGE_SIZE - len, "%s\"%s\":\"%d\"",
+				 len ? "," : "", name, bdata->key_press_count);
+	}
+
+	return len;
+}
+
+static ssize_t sec_key_key_pressed_count_store(struct device *dev,
+					       struct device_attribute *attr,
+					       const char *buf, size_t count)
+{
+	struct gpio_keys_drvdata *ddata = dev_get_drvdata(dev);
+	int i;
+
+	for (i = 0; i < ddata->pdata->nbuttons; i++)
+		ddata->data[i].key_press_count = 0;
+
+	return count;
+}
+
+static struct device_attribute sec_key_dev_attrs[] = {
+	__ATTR(sec_key_pressed, 0444, sec_key_pressed_show, NULL),
+	__ATTR(sec_key_pressed_code, 0444, sec_key_pressed_code_show, NULL),
+	__ATTR(wakeup_keys, 0220, NULL, sec_key_wakeup_keys_store),
+	__ATTR(keycode_pressed, 0444, sec_key_keycode_pressed_show, NULL),
+	__ATTR(key_pressed_count, 0664, sec_key_key_pressed_count_show,
+	       sec_key_key_pressed_count_store),
+};
+
+static struct attribute *sec_key_attrs[] = {
+	&sec_key_dev_attrs[0].attr,
+	&sec_key_dev_attrs[1].attr,
+	&sec_key_dev_attrs[2].attr,
+	&sec_key_dev_attrs[3].attr,
+	&sec_key_dev_attrs[4].attr,
+	NULL,
+};
+
+static const struct attribute_group sec_key_attr_group = {
+	.attrs = sec_key_attrs,
+};
+
+static void gpio_keys_create_sec_key(struct gpio_keys_drvdata *ddata)
+{
+	static struct device *sec_key;
+
+	if (sec_key)
+		return;
+
+	sec_key = sec_device_create(ddata, "sec_key");
+	if (IS_ERR_OR_NULL(sec_key)) {
+		pr_err("gpio-keys: failed to create sec_key\n");
+		sec_key = NULL;
+		return;
+	}
+
+	if (sysfs_create_group(&sec_key->kobj, &sec_key_attr_group))
+		pr_err("gpio-keys: failed to create sec_key attributes\n");
+}
+#else
+static inline void gpio_keys_create_sec_key(struct gpio_keys_drvdata *ddata) { }
+#endif
+
 static int gpio_keys_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -853,6 +1044,8 @@ static int gpio_keys_probe(struct platform_device *pdev)
 	}
 
 	device_init_wakeup(dev, wakeup);
+
+	gpio_keys_create_sec_key(ddata);
 
 	return 0;
 }
