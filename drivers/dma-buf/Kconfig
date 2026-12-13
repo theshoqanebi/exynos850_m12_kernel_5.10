@@ -65,6 +65,16 @@ menuconfig DMABUF_HEAPS
 	  allows userspace to allocate dma-bufs that can be shared
 	  between drivers.
 
+config DMABUF_HEAPS_ION_ONLY_CLIENTS
+	bool "Hide the system heap from ION-only vendor clients"
+	depends on DMABUF_HEAPS && ION
+	help
+	  Some vendor binaries built for ION kernels (the Galaxy M12
+	  camera HAL) free buffers in a way that only works when libion_exynos
+	  runs in ION mode, and leak every buffer in DMA-BUF heap mode. With
+	  this option /dev/dma_heap/system cannot be opened by those
+	  executables, so their libion_exynos falls back to /dev/ion.
+
 menuconfig DMABUF_SYSFS_STATS
 	bool "DMA-BUF sysfs statistics"
 	depends on DMA_SHARED_BUFFER

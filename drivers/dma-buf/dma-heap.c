@@ -14,6 +14,9 @@
 #include <linux/xarray.h>
 #include <linux/list.h>
 #include <linux/slab.h>
+#include <linux/fs.h>
+#include <linux/mm.h>
+#include <linux/sched/mm.h>
 #include <linux/nospec.h>
 #include <linux/uaccess.h>
 #include <linux/syscalls.h>
@@ -126,6 +129,44 @@ int dma_heap_bufferfd_alloc(struct dma_heap *heap, size_t len,
 }
 EXPORT_SYMBOL_GPL(dma_heap_bufferfd_alloc);
 
+#ifdef CONFIG_DMABUF_HEAPS_ION_ONLY_CLIENTS
+/*
+ * Vendor binaries built for ION kernels that free buffers through
+ * libion_exynos exynos_ion_close(buffer_fd). libion_exynos switches to
+ * DMA-BUF heap mode when /dev/dma_heap/system opens, and in that mode
+ * exynos_ion_close() is a no-op, so these clients never close their buffer
+ * fds. Refusing them the system heap keeps libion_exynos in ION mode for
+ * that process only (it then uses /dev/ion, where the close is real).
+ */
+static const char * const dma_heap_ion_only_clients[] = {
+	/* Galaxy M12 (SM-M127F) Android 13 camera HAL */
+	"/vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64",
+};
+
+static bool dma_heap_client_is_ion_only(void)
+{
+	struct file *exe;
+	char *buf, *path;
+	bool match = false;
+	int i;
+
+	exe = get_task_exe_file(current);
+	if (!exe)
+		return false;
+
+	buf = kmalloc(PATH_MAX, GFP_KERNEL);
+	if (buf) {
+		path = file_path(exe, buf, PATH_MAX);
+		for (i = 0; !IS_ERR(path) && i < ARRAY_SIZE(dma_heap_ion_only_clients); i++)
+			if (!strcmp(path, dma_heap_ion_only_clients[i]))
+				match = true;
+		kfree(buf);
+	}
+	fput(exe);
+	return match;
+}
+#endif
+
 static int dma_heap_open(struct inode *inode, struct file *file)
 {
 	struct dma_heap *heap;
@@ -135,6 +176,11 @@ static int dma_heap_open(struct inode *inode, struct file *file)
 		pr_err("dma_heap: minor %d unknown.\n", iminor(inode));
 		return -ENODEV;
 	}
+
+#ifdef CONFIG_DMABUF_HEAPS_ION_ONLY_CLIENTS
+	if (!strcmp(heap->name, "system") && dma_heap_client_is_ion_only())
+		return -ENOENT;
+#endif
 
 	/* instance data as context */
 	file->private_data = heap;
