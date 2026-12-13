@@ -245,6 +245,7 @@ source "drivers/misc/drb/Kconfig"
 
 
 
+source "drivers/input/input_boost/Kconfig"
 
 source "drivers/mfd/sm/sm5714/Kconfig"
 
