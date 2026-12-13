@@ -87,6 +87,22 @@ do {										\
 	remove_wait_queue(&wq, &wait);						\
 	__ret;									\
 })
+
+/*
+ * Same as wait_event_uninterruptible_freezable_nested() but sleeps in
+ * TASK_IDLE (TASK_UNINTERRUPTIBLE | TASK_NOLOAD), for kthreads that park
+ * here for the lifetime of the system: they are not counted in loadavg.
+ */
+#define wait_event_idle_freezable_nested(wq, condition)			\
+({										\
+	DEFINE_WAIT_FUNC(wait, woken_wake_function);				\
+	add_wait_queue(&wq, &wait);						\
+	freezer_do_not_count();							\
+	while (!(condition))							\
+		wait_woken(&wait, TASK_IDLE, MAX_SCHEDULE_TIMEOUT);		\
+	freezer_count();							\
+	remove_wait_queue(&wq, &wait);						\
+})
 #endif
 
 #endif /* __TZ_WAIT_H__ */
