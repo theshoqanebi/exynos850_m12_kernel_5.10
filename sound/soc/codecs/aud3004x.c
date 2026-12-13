@@ -1167,6 +1167,7 @@ static int avc_mute_enable_put(struct snd_kcontrol *kcontrol,
 	struct aud3004x_priv *aud3004x = snd_soc_component_get_drvdata(codec);
 	int value = ucontrol->value.integer.value[0];
 
+	aud3004x->avc_mute_ctl_used = true;
 	if (!!value)
 		aud3004x_update_bits(aud3004x, AUD3004X_DIGITAL_ADDR, AUD3004X_5C_AVC13,
 				AMUTE_MASKB_MASK, 0);
@@ -2213,6 +2214,13 @@ static int hpdrv_ev(struct snd_soc_dapm_widget *w,
 		/* DRC Range Selection */
 		aud3004x_write(aud3004x, AUD3004X_DIGITAL_ADDR, AUD3004X_7A_AVC43, 0x70);
 
+		/*
+		 * AVC Mute Enable, as the 4.19 driver did. A vendor that drives
+		 * the "AVC Mute Enable" control owns the bit instead.
+		 */
+		if (!aud3004x->avc_mute_ctl_used)
+			aud3004x_write(aud3004x, AUD3004X_DIGITAL_ADDR, AUD3004X_5C_AVC13, 0x08);
+
 		switch (aud3004x->playback_aifrate) {
 		case AUD3004X_SAMPLE_RATE_48KHZ:
 			/* CP Frequency Control */
@@ -2426,6 +2434,10 @@ static int hpdrv_ev(struct snd_soc_dapm_widget *w,
 				DRC_SLOPE_SEL_MASK, 0 << DRC_SLOPE_SEL_SHIFT);
 		aud3004x_update_bits(aud3004x, AUD3004X_DIGITAL_ADDR, AUD3004X_53_AVC4,
 				DRC_SLOPE_EN_MASK, DRC_SLOPE_EN_MASK);
+
+		/* AVC Mute Disable */
+		if (!aud3004x->avc_mute_ctl_used)
+			aud3004x_write(aud3004x, AUD3004X_DIGITAL_ADDR, AUD3004X_5C_AVC13, 0x88);
 		break;
 	}
 	return 0;

@@ -87,6 +87,7 @@ struct aud3004x_priv {
 	int codec_ver;
 	int regulator_count;
 	unsigned int playback_aifrate;
+	bool avc_mute_ctl_used;
 	unsigned int capture_aifrate;
 	unsigned int lvol;
 	unsigned int rvol;
