@@ -70,6 +70,7 @@ obj-$(CONFIG_EXYNOS_UFCC)       += exynos-ufcc.o
 obj-$(CONFIG_EXYNOS_PERF)	+= xperf/
 
 #GNSS Interface Driver
+obj-$(CONFIG_EXYNOS_GNSS_IF) += gnssif/
 
 # CPIF
 obj-$(CONFIG_EXYNOS_MODEM_IF) += cpif/
