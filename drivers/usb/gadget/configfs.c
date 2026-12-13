@@ -9,6 +9,9 @@
 #include "configfs.h"
 #include "u_f.h"
 #include "u_os_desc.h"
+#if IS_ENABLED(CONFIG_USB_TYPEC_MANAGER_NOTIFIER)
+#include <linux/usb/typec/manager/usb_typec_manager_notifier.h>
+#endif
 
 #ifdef CONFIG_USB_CONFIGFS_UEVENT
 #include <linux/platform_device.h>
@@ -1495,6 +1498,15 @@ static void android_work(struct work_struct *data)
 		kobject_uevent_env(&gi->dev->kobj, KOBJ_CHANGE, connected);
 		pr_info("%s: sent uevent %s\n", __func__, connected[0]);
 		uevent_sent = true;
+#if IS_ENABLED(CONFIG_USB_TYPEC_MANAGER_NOTIFIER)
+		/*
+		 * Tell the Type-C manager that the host enumerated the gadget.
+		 * Otherwise only the ss_mon function reports it, and for
+		 * configurations without ss_mon the manager would treat the
+		 * port as a charger and turn USB off 120 s after attach.
+		 */
+		set_usb_enumeration_state(cdev->desc.bcdUSB);
+#endif
 	}
 
 	if (status[1]) {
