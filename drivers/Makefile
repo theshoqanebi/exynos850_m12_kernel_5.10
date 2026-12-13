@@ -194,5 +194,6 @@ obj-$(CONFIG_MOST)		+= most/
 obj-$(CONFIG_DRV_SAMSUNG)	+= samsung/
 obj-$(CONFIG_EXYNOS_BTS)	+= bts/
 obj-y				+= mfd/sm/sm5714/
+obj-y				+= sti/abc/
 obj-y				+= samsung/pm/sec_thermistor/
 obj-y				+= samsung/debug/
