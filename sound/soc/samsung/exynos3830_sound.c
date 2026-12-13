@@ -1724,6 +1724,12 @@ static struct snd_soc_card exynos_madera = {
 	.num_dapm_widgets = ARRAY_SIZE(exynos_widgets),
 	.dapm_routes = exynos_routes,
 	.num_dapm_routes = ARRAY_SIZE(exynos_routes),
+	/*
+	 * Board DTs written for the 4.19 machine driver can name widgets that
+	 * the 5.10 drivers call differently; 4.19 only warned about such
+	 * routes, 5.10 fails the whole card with -ENODEV. Keep the warning.
+	 */
+	.disable_route_checks = 1,
 
 	.set_bias_level = madera_set_bias_level,
 	.set_bias_level_post = madera_set_bias_level_post,
@@ -1858,12 +1864,32 @@ static int read_codec(struct device_node *np, struct device *dev,
 {
 	int ret;
 
+	struct device_node *dai_np;
+
 	np = of_get_child_by_name(np, "codec");
 	if (!np) {
 		dai_link->codecs = dailink_comp_dummy;
 		dai_link->num_codecs = ARRAY_SIZE(dailink_comp_dummy);
 		return 0;
 	}
+
+	/*
+	 * 4.19 board DTs point unused links at a "snd-soc-dummy" node. No
+	 * 5.10 driver registers a component for that node, so look-up by DT
+	 * would never succeed; use the core dummy codec by name, as the 4.19
+	 * driver's static link table did.
+	 */
+	dai_np = of_parse_phandle(np, "sound-dai", 0);
+	if (dai_np && of_device_is_compatible(dai_np, "snd-soc-dummy") &&
+	    of_count_phandle_with_args(np, "sound-dai",
+				       "#sound-dai-cells") == 1) {
+		of_node_put(dai_np);
+		of_node_put(np);
+		dai_link->codecs = dailink_comp_dummy;
+		dai_link->num_codecs = ARRAY_SIZE(dailink_comp_dummy);
+		return 0;
+	}
+	of_node_put(dai_np);
 
 	ret = snd_soc_of_get_dai_link_codecs(dev, np, dai_link);
 	of_node_put(np);
@@ -1989,9 +2015,18 @@ static int exynos_sound_probe(struct platform_device *pdev)
 
 		if (!link->codecs) {
 			ret = read_codec(dai, card->dev, link);
+			if (ret == -EPROBE_DEFER)
+				return ret;	/* codec not registered yet */
 			if (ret < 0) {
-				dev_warn(card->dev, "Failed to parse codec DAI for %s: %d\n",
+				/*
+				 * A link without codecs makes the 5.10 core
+				 * dereference codec 0 of an empty list in
+				 * soc_new_pcm(); keep the link on the dummy.
+				 */
+				dev_err(card->dev, "Failed to parse codec DAI for %s: %d, using dummy\n",
 						dai->name, ret);
+				link->codecs = dailink_comp_dummy;
+				link->num_codecs = ARRAY_SIZE(dailink_comp_dummy);
 				ret = 0;
 			}
 
