@@ -111,6 +111,10 @@ config MANDATORY_FILE_LOCKING
 
 	  To the best of my knowledge this is dead code that no one cares about.
 
+config VFSMOUNT_DATA_OPS
+	bool "Enable private mount data operations to mount points"
+	default n
+
 source "fs/crypto/Kconfig"
 
 source "fs/verity/Kconfig"
