@@ -245,6 +245,7 @@ source "drivers/bts/Kconfig"
 
 
 
+source "drivers/mfd/sm/sm5714/Kconfig"
 
 
 
