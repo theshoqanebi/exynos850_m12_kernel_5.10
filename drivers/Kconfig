@@ -243,6 +243,7 @@ source "drivers/bts/Kconfig"
 
 source "drivers/misc/drb/Kconfig"
 
+source "drivers/nfc/nfc_logger/Kconfig"
 
 source "drivers/fingerprint/Kconfig"
 

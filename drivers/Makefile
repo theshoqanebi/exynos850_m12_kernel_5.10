@@ -194,6 +194,7 @@ obj-$(CONFIG_MOST)		+= most/
 obj-$(CONFIG_DRV_SAMSUNG)	+= samsung/
 obj-$(CONFIG_EXYNOS_BTS)	+= bts/
 obj-y				+= misc/drb/
+obj-y				+= nfc/nfc_logger/
 obj-y				+= fingerprint/
 obj-y				+= input/input_boost/
 obj-y				+= mfd/sm/sm5714/
