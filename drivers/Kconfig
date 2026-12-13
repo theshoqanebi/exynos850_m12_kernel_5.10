@@ -244,6 +244,7 @@ source "drivers/bts/Kconfig"
 source "drivers/misc/drb/Kconfig"
 
 
+source "drivers/fingerprint/Kconfig"
 
 source "drivers/input/input_boost/Kconfig"
 
@@ -259,6 +260,7 @@ source "drivers/usb/typec/common/Kconfig"
 
 source "drivers/usb/typec/sm/sm5714/Kconfig"
 
+source "drivers/spu_verify/Kconfig"
 
 source "drivers/sensors/Kconfig"
 
