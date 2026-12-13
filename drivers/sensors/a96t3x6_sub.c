@@ -2865,9 +2865,21 @@ static int a96t3x6_fw_check(struct a96t3x6_data *data)
 		GRIP_ERR("excute fw update (0x%x -> 0x%x)\n",
 			data->fw_ver, data->fw_ver_bin);
 		ret = a96t3x6_flash_fw(data, true, BUILT_IN);
-		if (ret)
+		if (ret) {
 			GRIP_ERR("failed to a96t3x6_flash_fw (%d)\n", ret);
-		else
+			/*
+			 * The two grip ICs share VDD_GRIP_3P3 and the regulator
+			 * core refuses a disable from a consumer that did not
+			 * enable it, so the power cycle needed for download mode
+			 * can fail here. Nothing has been erased at this point: if
+			 * the IC still answers, keep its firmware and probe.
+			 */
+			if (!a96t3x6_get_fw_version(data, true)) {
+				GRIP_ERR("keep IC firmware fw 0x%x md 0x%x\n",
+					data->fw_ver, data->md_ver);
+				ret = 0;
+			}
+		} else
 			GRIP_INFO("fw update success\n");
 	}
 	return ret;
@@ -3247,7 +3259,7 @@ static int a96t3x6_probe(struct i2c_client *client,
 		goto err_reg_noti_input_dev;
 	}
 
-	ret = sensors_register(data->dev, data, grip_sensor_attributes,
+	ret = sensors_register(&data->dev, data, grip_sensor_attributes,
 				MODULE_NAME);
 	if (ret) {
 		GRIP_ERR("could not register grip_sensor(%d)\n", ret);
