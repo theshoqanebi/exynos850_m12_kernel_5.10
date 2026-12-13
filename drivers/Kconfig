@@ -239,6 +239,7 @@ menu "Samsung Galaxy device drivers"
 
 source "drivers/samsung/Kconfig"
 
+source "drivers/bts/Kconfig"
 
 
 

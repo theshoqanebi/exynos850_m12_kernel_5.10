@@ -192,5 +192,6 @@ obj-$(CONFIG_MOST)		+= most/
 
 # Samsung Galaxy device drivers
 obj-$(CONFIG_DRV_SAMSUNG)	+= samsung/
+obj-$(CONFIG_EXYNOS_BTS)	+= bts/
 obj-y				+= samsung/pm/sec_thermistor/
 obj-y				+= samsung/debug/
