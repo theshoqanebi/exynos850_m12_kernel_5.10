@@ -386,12 +386,11 @@ found:
 	sdcardfs_set_lower_path(dentry, &lower_path);
 
 	/*
-	 * If the intent is to create a file, then don't return an error, so
-	 * the VFS will continue the process of making this negative dentry
-	 * into a positive one.
+	 * Return the negative dentry without an error and leave it unhashed. A
+	 * caller that creates the file turns it into a positive one, and any
+	 * other lookup of the name asks the lower file system again.
 	 */
-	if (flags & (LOOKUP_CREATE|LOOKUP_RENAME_TARGET))
-		err = 0;
+	err = 0;
 
 out:
 	if (err)
