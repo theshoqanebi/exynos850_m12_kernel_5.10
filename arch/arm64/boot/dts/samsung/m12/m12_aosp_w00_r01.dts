@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Galaxy M12 overlay for AOSP based userspace. Without the sysinput HAL
+ * nothing writes the touch screen "enabled" node, so the touch drivers have to
+ * follow the display state themselves.
+ */
+
+#include "m12_eur_open_w00_r01.dts"
+
+/ {
+	fragment@36 {
+		__overlay__ {
+			ilitek_ili9882x@0 {
+				/delete-property/ iliteck,enable_sysinput_enabled;
+			};
+
+			novatek@1 {
+				/delete-property/ novatek,enable_sysinput_enabled;
+			};
+		};
+	};
+};
