@@ -1,0 +1,12 @@
+menuconfig CAMERA_ACT_SELECT
+	tristate "Actuator select"
+	depends on EXYNOS_DEVICE_CAMERA_MODULE
+	help
+	  Say Y here to enable support for platform-specific V4L drivers.
+
+config CAMERA_ACT_FP5529_OBJ
+        bool "Use actuator FP5529"
+	depends on CAMERA_ACT_SELECT
+        default n
+        help
+          Use to build FP5529 driver.

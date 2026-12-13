@@ -1,0 +1,8 @@
+config USE_SENSOR_GROUP
+	bool "Use sensor group feature"
+	depends on VIDEO_EXYNOS_PABLO_ISP
+	default y
+	help
+	  Enalbe sensor group feature.
+
+source "drivers/media/platform/exynos/camera/hardware/api/Kconfig"

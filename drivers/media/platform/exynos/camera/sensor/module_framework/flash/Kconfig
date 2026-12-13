@@ -1,0 +1,12 @@
+menuconfig CAMERA_FLASH_SELECT
+	bool "Flash select"
+	depends on EXYNOS_DEVICE_CAMERA_MODULE
+	help
+	  Say Y here to enable support for platform-specific V4L drivers.
+
+config CAMERA_FLASH_SM5714_OBJ
+        bool "Use SM5714"
+	depends on CAMERA_FLASH_SELECT
+        default n
+        help
+          Use to build SM5714 driver.

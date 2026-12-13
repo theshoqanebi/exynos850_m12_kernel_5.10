@@ -1,0 +1,33 @@
+menuconfig CAMERA_CIS_SELECT
+	bool "CIS select"
+	depends on EXYNOS_DEVICE_CAMERA_MODULE
+	help
+	  Say Y here to enable support for platform-specific V4L drivers.
+
+config CAMERA_CIS_SR846_OBJ
+	tristate "Use SR846 camera cis"
+	depends on CAMERA_CIS_SELECT
+	default n
+	help
+	  Use to build SR846 camera sensor.
+
+config CAMERA_CIS_GC02M1_OBJ
+	tristate "Use GC02M1 camera cis"
+	depends on CAMERA_CIS_SELECT
+	default n
+	help
+	  Use to build GC02M1 camera sensor.
+
+config CAMERA_CIS_GC5035_OBJ
+	tristate "Use GC5035 camera cis"
+	depends on CAMERA_CIS_SELECT
+	default n
+	help
+	  Use to build GC5035 camera sensor.
+
+config CAMERA_CIS_GM2_OBJ
+	tristate "Use GM2 camera cis"
+	depends on CAMERA_CIS_SELECT
+	default n
+	help
+	  Use to build GM2 camera sensor.
