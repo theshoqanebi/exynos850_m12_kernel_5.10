@@ -488,13 +488,9 @@ mac_file:
 	}
 mac_efs:
 #ifdef CONFIG_SCSC_WLAN_MAC_ADDRESS_FILENAME
-	scnprintf(path_name, MX_WLAN_FILE_PATH_LEN_MAX,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
-		"../../%s",
-#else
-		"%s",
-#endif
-		CONFIG_SCSC_WLAN_MAC_ADDRESS_FILENAME);
+	/* Absolute path: mx140_request_file() reads it directly. */
+	scnprintf(path_name, MX_WLAN_FILE_PATH_LEN_MAX, "%s",
+		  CONFIG_SCSC_WLAN_MAC_ADDRESS_FILENAME);
 	r = mx140_request_file(sdev->maxwell_core, path_name, &e);
 	if (r != 0)
 		goto mac_default;

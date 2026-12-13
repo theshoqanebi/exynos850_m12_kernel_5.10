@@ -15,6 +15,8 @@
 #endif
 #include <linux/slab.h>
 #include <linux/vmalloc.h>
+#include <linux/kernel_read_file.h>
+#include <linux/sizes.h>
 #include <scsc/scsc_logring.h>
 #include <scsc/scsc_mx.h>
 
@@ -620,11 +622,51 @@ int __mx140_request_firmware(struct scsc_mx *mx, char *path, const struct firmwa
 	return ret;
 }
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
+/*
+ * request_firmware() only looks inside its search directories and refuses
+ * names with ".." components, so files outside them (the Bluetooth address
+ * and Wi-Fi MAC files on EFS) cannot be reached through it. Read an absolute
+ * path directly instead. The result is freed by release_firmware(): fw->priv is NULL and the data is vmalloc'ed.
+ */
+#define MX140_FILE_DIRECT_MAX	SZ_64K
+
+static int __mx140_request_file_direct(char *path, const struct firmware **firmp)
+{
+	struct firmware *firm;
+	void *buf = NULL;
+	size_t size = 0;
+	int r;
+
+	*firmp = NULL;
+	firm = kzalloc(sizeof(*firm), GFP_KERNEL);
+	if (!firm)
+		return -ENOMEM;
+
+	r = kernel_read_file_from_path(path, 0, &buf, MX140_FILE_DIRECT_MAX,
+				       &size, READING_UNKNOWN);
+	if (r < 0) {
+		SCSC_TAG_DEBUG(MX_FILE, "direct read of %s failed: %d\n", path, r);
+		kfree(firm);
+		return r;
+	}
+
+	firm->data = buf;
+	firm->size = size;
+	*firmp = firm;
+	SCSC_TAG_DEBUG(MX_FILE, "read %s directly, %zu bytes\n", path, size);
+
+	return 0;
+}
+#endif
+
 int mx140_request_file(struct scsc_mx *mx, char *path, const struct firmware **firmp)
 {
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0))
 	return __mx140_request_file(mx, path, firmp);
 #else
+	if (path[0] == '/')
+		return __mx140_request_file_direct(path, firmp);
 	return __mx140_request_firmware(mx, path, firmp);
 #endif
 }
