@@ -261,10 +261,15 @@ source "drivers/usb/typec/sm/sm5714/Kconfig"
 
 
 
+source "drivers/sensorhub/Kconfig"
 
+source "drivers/sensorhub/debug/Kconfig"
 
+source "drivers/sensorhub/sensor/Kconfig"
 
+source "drivers/sensorhub/sensorhub/Kconfig"
 
+source "drivers/sensorhub/vendor/Kconfig"
 
 source "drivers/battery/fuelgauge/sm5714_fuelgauge/Kconfig"
 
