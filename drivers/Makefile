@@ -197,3 +197,5 @@ obj-y				+= mfd/sm/sm5714/
 obj-y				+= sti/abc/
 obj-y				+= samsung/pm/sec_thermistor/
 obj-y				+= samsung/debug/
+obj-y				+= vibrator/dc/
+obj-y				+= vibrator/common/
