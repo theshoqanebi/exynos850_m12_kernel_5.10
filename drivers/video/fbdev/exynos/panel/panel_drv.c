@@ -2564,7 +2564,11 @@ static int panel_drv_set_gpios(struct panel_device *panel)
 		/* to increase regulator ref count */
 		panel->state.power = PANEL_POWER_ON;
 		panel->state.disp_on = PANEL_DISPLAY_ON;
+		/*
+		 * Boards define one of these lists, a missing list is a no-op.
+		 */
 		run_list(panel->dev, "panel_boot_enable");
+		run_list(panel->dev, "panel_power_enable_boot");
 	}
 
 	panel_info("PANEL:INFO:%s: id:0x%06x, disp_det:%d, ub_en:%d,(init_at:%s, ub_con:%d(%s) panel:%d(%s))\n",
