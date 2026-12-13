@@ -260,6 +260,7 @@ source "drivers/usb/typec/common/Kconfig"
 source "drivers/usb/typec/sm/sm5714/Kconfig"
 
 
+source "drivers/sensors/Kconfig"
 
 source "drivers/sensorhub/Kconfig"
 

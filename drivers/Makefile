@@ -201,6 +201,7 @@ obj-y				+= muic/sm/sm5714/
 obj-y				+= usb/typec/manager/
 obj-y				+= usb/typec/common/
 obj-y				+= usb/typec/sm/sm5714/
+obj-y				+= sensors/
 obj-y				+= sensorhub/
 obj-y				+= battery/fuelgauge/sm5714_fuelgauge/
 obj-y				+= battery/charger/sm5714_charger/
