@@ -479,6 +479,18 @@ config HW_RANDOM_EXYNOS
 
 	  If unsure, say Y.
 
+config HW_RANDOM_EXYNOS_SWD
+	tristate "Samsung Exynos secure world random number generator support"
+	depends on ARCH_EXYNOS
+	help
+	  This driver provides access to the True Random Number Generator
+	  that Exynos SoCs expose through secure monitor calls.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called exyswd-rng.
+
+	  If unsure, say N.
+
 config HW_RANDOM_OPTEE
 	tristate "OP-TEE based Random Number Generator support"
 	depends on OPTEE
