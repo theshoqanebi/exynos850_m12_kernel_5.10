@@ -12,6 +12,8 @@ config HAVE_FB_ATMEL
 
 source "drivers/char/agp/Kconfig"
 
+source "drivers/gpu/arm/Kconfig"
+
 source "drivers/gpu/vga/Kconfig"
 
 source "drivers/gpu/host1x/Kconfig"
@@ -45,6 +47,5 @@ if FB || SGI_NEWPORT_CONSOLE
 	source "drivers/video/logo/Kconfig"
 
 endif
-
 
 endmenu
