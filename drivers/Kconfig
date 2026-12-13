@@ -251,8 +251,11 @@ source "drivers/muic/common/Kconfig"
 
 source "drivers/muic/sm/sm5714/Kconfig"
 
+source "drivers/usb/typec/manager/Kconfig"
 
+source "drivers/usb/typec/common/Kconfig"
 
+source "drivers/usb/typec/sm/sm5714/Kconfig"
 
 
 
@@ -279,6 +282,7 @@ source "drivers/vibrator/dc/Kconfig"
 
 source "drivers/vibrator/common/Kconfig"
 
+source "drivers/usb/common/vbus_notifier/Kconfig"
 
 endmenu
 
