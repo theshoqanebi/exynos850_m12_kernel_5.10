@@ -241,6 +241,7 @@ source "drivers/samsung/Kconfig"
 
 source "drivers/bts/Kconfig"
 
+source "drivers/misc/drb/Kconfig"
 
 
 

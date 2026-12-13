@@ -72,6 +72,7 @@ obj-$(CONFIG_EXYNOS_PERF)	+= xperf/
 #GNSS Interface Driver
 
 # CPIF
+obj-$(CONFIG_EXYNOS_MODEM_IF) += cpif/
 
 # secmem
 obj-$(CONFIG_EXYNOS_CONTENT_PATH_PROTECTION) += secmem.o
