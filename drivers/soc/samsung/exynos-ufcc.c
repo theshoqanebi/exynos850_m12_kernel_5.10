@@ -1166,6 +1166,71 @@ static int init_ufc_sysfs(struct kobject *kobj)
 	return 0;
 }
 
+/*
+ * The performance HAL and the vendor init scripts use the controls
+ * /sys/power/cpufreq_{min,max}_limit and /sys/power/cstate_control. Provide
+ * them on top of the handlers above.
+ */
+#define UFC_POWER_ATTR_RO(name)						\
+static ssize_t power_##name##_show(struct kobject *kobj,		\
+		struct kobj_attribute *attr, char *buf)			\
+{									\
+	return name##_show(&ufc.kobj, buf);				\
+}									\
+static struct kobj_attribute power_attr_##name = __ATTR(name, 0444,	\
+		power_##name##_show, NULL)
+
+#define UFC_POWER_ATTR_RW(name)						\
+static ssize_t power_##name##_show(struct kobject *kobj,		\
+		struct kobj_attribute *attr, char *buf)			\
+{									\
+	return name##_show(&ufc.kobj, buf);				\
+}									\
+static ssize_t power_##name##_store(struct kobject *kobj,		\
+		struct kobj_attribute *attr, const char *buf, size_t count) \
+{									\
+	return name##_store(&ufc.kobj, buf, count);			\
+}									\
+static struct kobj_attribute power_attr_##name = __ATTR(name, 0644,	\
+		power_##name##_show, power_##name##_store)
+
+UFC_POWER_ATTR_RO(cpufreq_table);
+UFC_POWER_ATTR_RW(cpufreq_min_limit);
+UFC_POWER_ATTR_RW(cpufreq_min_limit_wo_boost);
+UFC_POWER_ATTR_RW(cpufreq_max_limit);
+
+static ssize_t power_cstate_control_show(struct kobject *kobj,
+		struct kobj_attribute *attr, char *buf)
+{
+	return cstate_control_show(NULL, NULL, buf);
+}
+static ssize_t power_cstate_control_store(struct kobject *kobj,
+		struct kobj_attribute *attr, const char *buf, size_t count)
+{
+	return cstate_control_store(NULL, NULL, buf, count);
+}
+static struct kobj_attribute power_attr_cstate_control = __ATTR(cstate_control,
+		0644, power_cstate_control_show, power_cstate_control_store);
+
+static struct attribute *ufc_power_attrs[] = {
+	&power_attr_cpufreq_table.attr,
+	&power_attr_cpufreq_min_limit.attr,
+	&power_attr_cpufreq_min_limit_wo_boost.attr,
+	&power_attr_cpufreq_max_limit.attr,
+	&power_attr_cstate_control.attr,
+	NULL,
+};
+
+static const struct attribute_group ufc_power_group = {
+	.attrs = ufc_power_attrs,
+};
+
+static void init_ufc_power_sysfs(void)
+{
+	if (!power_kobj || sysfs_create_group(power_kobj, &ufc_power_group))
+		pr_info("exynos-ufc: Failed to add /sys/power controls\n");
+}
+
 /*********************************************************************/
 /*  Initialization - User Frequency Control                          */
 /*********************************************************************/
@@ -1526,6 +1591,7 @@ static int exynos_ufc_init(struct platform_device *pdev)
 		ufc_free_all();
 		return 0;
 	}
+	init_ufc_power_sysfs();
 
 	cpumask_setall(&ufc.active_cpus);
 	if (ecs_request_register("UFC", &ufc.active_cpus)) {
