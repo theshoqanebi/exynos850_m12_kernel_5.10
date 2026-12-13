@@ -1,0 +1,39 @@
+config NANOHUB
+	tristate "Nanohub"
+	default n
+	select IIO
+	help
+	  Enable support for the Exynos 850 nanohub sensor hub, which runs a
+	  bootloader and an OS image built for mailbox IPC version 190128.
+
+	  If in doubt, say N here.
+
+if NANOHUB
+
+config NANOHUB_MAILBOX
+	bool "Nanohub Mailbox"
+	default y
+	help
+	  Enable nanohub Mailbox support.
+
+	  If in doubt, say N here.
+
+config SENSOR_DRV
+	bool "Sensor driver to support exynos sensor Hal"
+	default n
+	help
+	  Enable sensorhub hal support.
+
+config CONTEXTHUB_DEBUG
+	bool "Nanohub debug"
+	default n
+	help
+	  Enable nanohub device debug message
+
+config CONTEXTHUB_SENSOR_DEBUG
+	bool "Nanohub sensor debug"
+	default n
+	help
+	  Enable nanohub sensor alive check
+
+endif # NANOHUB
