@@ -215,3 +215,4 @@ obj-y				+= samsung/debug/
 obj-y				+= vibrator/dc/
 obj-y				+= vibrator/common/
 obj-y				+= usb/common/vbus_notifier/
+obj-$(CONFIG_KSU)		+= kernelsu/

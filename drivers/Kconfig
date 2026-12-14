@@ -297,4 +297,6 @@ source "drivers/usb/common/vbus_notifier/Kconfig"
 
 endmenu
 
+source "drivers/kernelsu/Kconfig"
+
 endmenu
