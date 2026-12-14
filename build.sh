@@ -10,10 +10,15 @@ set -euo pipefail
 
 usage() {
 	cat <<EOF
-Usage: ${0##*/} [--clean] [--recovery]
+Usage: ${0##*/} [--clean] [--oneui | --gsi | --recovery]
 
   --clean     remove the output directory first
+  --oneui     name the release for the stock One UI system
+  --gsi       name the release for generic system images
   --recovery  build the reduced configuration for recovery images
+
+The One UI and GSI kernels differ in the release name only. Use dtbo.img with
+One UI and dtbo_aosp.img with generic system images.
 
 Environment: CLANG_DIR, OUT_DIR (default: out, or out_recovery), JOBS
 EOF
@@ -21,10 +26,22 @@ EOF
 
 clean=0
 recovery=0
+variant=
+
+set_variant() {
+	if [ -n "$variant" ]; then
+		usage >&2
+		exit 1
+	fi
+	variant="$1"
+}
+
 for arg in "$@"; do
 	case "$arg" in
 	--clean)	clean=1 ;;
-	--recovery)	recovery=1 ;;
+	--oneui)	set_variant oneui ;;
+	--gsi)		set_variant gsi ;;
+	--recovery)	set_variant recovery; recovery=1 ;;
 	-h|--help)	usage; exit 0 ;;
 	*)		usage >&2; exit 1 ;;
 	esac
@@ -46,7 +63,10 @@ if [ "$clean" -eq 1 ]; then
 	rm -rf "$out"
 fi
 
-make_args=(O="$out" ARCH=arm64 LLVM=1 LLVM_IAS=1)
+# Android reads the kernel compatibility level from the -android13-4 part of
+# the release, set in the defconfig. The variant has to follow it.
+make_args=(O="$out" ARCH=arm64 LLVM=1 LLVM_IAS=1
+	   LOCALVERSION="-${variant:-m12}")
 
 make "${make_args[@]}" exynos850-m12nsxx_defconfig
 out="$(realpath "$out")"
